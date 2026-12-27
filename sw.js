@@ -1,5 +1,5 @@
 /* 班表助手 PWA service worker — 更新版本時改 CACHE_VERSION 即可 */
-var CACHE_VERSION = "v1";
+var CACHE_VERSION = "v2";
 var CACHE_NAME = "shift-assistant-pwa-" + CACHE_VERSION;
 var APP_SHELL = [
   "./",

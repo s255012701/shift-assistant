@@ -132,14 +132,15 @@ details.card summary::-webkit-details-marker{display:none}
     <label>輪換順序</label>
     <select id="setRot"></select>
     <div class="cols">
-      <div><label>D 班時間</label><input id="timeD" placeholder="08:00–16:00"></div>
-      <div><label>M 班時間</label><input id="timeM" placeholder="16:00–00:00"></div>
-      <div><label>N 班時間</label><input id="timeN" placeholder="00:00–08:00"></div>
+      <div><label>D 班時間</label><input id="timeD" placeholder="08001600" inputmode="numeric" pattern="[0-9]*"></div>
+      <div><label>M 班時間</label><input id="timeM" placeholder="16000000" inputmode="numeric" pattern="[0-9]*"></div>
+      <div><label>N 班時間</label><input id="timeN" placeholder="00000800" inputmode="numeric" pattern="[0-9]*"></div>
     </div>
+    <p class="small">班別時間直接打 8 位數字，如 08001600＝08:00–16:00，不用打冒號。</p>
     <button class="btn blue" id="setSave" style="margin-top:12px">儲存設定</button>
     <p class="small">改基準日期或輪換順序會重新推算自動排班；手動改過的班別與加班紀錄不受影響。</p>
   </details>
-  <p class="ver">班表助手 PWA v1.0.0</p>
+  <p class="ver">班表助手 PWA v1.0.1</p>
 </main>
 
 <!-- 編輯頁 -->
@@ -149,10 +150,11 @@ details.card summary::-webkit-details-marker{display:none}
     <div class="shifts" id="edShifts"></div>
     <button class="btn gray" id="edRestore">↩ 恢復自動排班</button>
     <div class="cols">
-      <div><label>加班開始</label><input id="edStart" placeholder="12:00" inputmode="numeric"></div>
-      <div><label>加班結束</label><input id="edEnd" placeholder="16:00" inputmode="numeric"></div>
+      <div><label>加班開始</label><input id="edStart" placeholder="1200" inputmode="numeric" pattern="[0-9]*"></div>
+      <div><label>加班結束</label><input id="edEnd" placeholder="1600" inputmode="numeric" pattern="[0-9]*"></div>
       <div><label>或直接填時數</label><input id="edHours" placeholder="4" inputmode="decimal"></div>
     </div>
+    <p class="small">時間直接打 4 位數字，如 0000＝00:00、1230＝12:30，不用打冒號。</p>
     <label>加班原因</label>
     <input id="edReason" placeholder="自行輸入或點下方快捷">
     <div class="chips" id="edChips"></div>
@@ -241,9 +243,64 @@ function labelOf(date){
 function isRestWork(l){return l&&l.length===2&&l.charAt(1)==="休";}
 function isHoliWork(l){return l&&l.length===2&&l.charAt(1)==="國";}
 function isWork(l){return l==="D"||l==="M"||l==="N"||isRestWork(l)||isHoliWork(l);}
+function normDigits(t){
+  return String(t==null?"":t).replace(/[０-９]/g,function(c){
+    return String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).trim();
+}
+/* 時間輸入免冒號：0000=00:00、1230=12:30、930=09:30，也相容舊資料 12:30。
+   回傳正規化 "HH:mm"；空字串回 ""；不合法回 null。 */
+function normTime(t){
+  var v=normDigits(t).replace(/\s+/g,"");
+  if(!v)return "";
+  var h,mi,m=/^(\d{1,2}):(\d{1,2})$/.exec(v);
+  if(m){h=+m[1];mi=+m[2];}
+  else if(/^\d{4}$/.test(v)){h=+v.slice(0,2);mi=+v.slice(2);}
+  else if(/^\d{3}$/.test(v)){h=+v.charAt(0);mi=+v.slice(1);}
+  else if(/^\d{1,2}$/.test(v)){h=+v;mi=0;}
+  else return null;
+  if(h>23||mi>59)return null;
+  return pad(h)+":"+pad(mi);
+}
+/* 班別時間範圍免冒號：08001600=08:00–16:00，也相容 08:00–16:00 / 0800-1600 */
+function normTimeRange(t){
+  var v=normDigits(t).replace(/\s+/g,"");
+  if(!v)return "";
+  var a,b;
+  if(/^\d{8}$/.test(v)){a=v.slice(0,4);b=v.slice(4);}
+  else{
+    var parts=v.split(/[-–—~～至]/);
+    if(parts.length!==2)return null;
+    a=parts[0];b=parts[1];
+  }
+  var na=normTime(a),nb=normTime(b);
+  if(na===null||nb===null||!na||!nb)return null;
+  return na+"–"+nb;
+}
 function parseMin(t){
-  if(!t)return -1; var m=/^(\d{1,2}):(\d{2})$/.exec(t.trim()); if(!m)return -1;
-  var h=+m[1],mi=+m[2]; if(h>23||mi>59)return -1; return h*60+mi;
+  var n=normTime(t);
+  if(!n)return -1;
+  return (+n.slice(0,2))*60+(+n.slice(3));
+}
+/* 輸入即時格式化：打滿 4 位數字自動加冒號；失焦補正 3 位數等 */
+function bindTimeInput(el){
+  el.addEventListener("input",function(){
+    var d=normDigits(el.value).replace(/[^0-9]/g,"").slice(0,4);
+    el.value=(d.length===4)?d.slice(0,2)+":"+d.slice(2):d;
+  });
+  el.addEventListener("blur",function(){
+    var n=normTime(el.value);
+    if(n)el.value=n;
+  });
+}
+function bindTimeRangeInput(el){
+  el.addEventListener("input",function(){
+    var d=normDigits(el.value).replace(/[^0-9]/g,"").slice(0,8);
+    el.value=(d.length===8)?d.slice(0,2)+":"+d.slice(2,4)+"–"+d.slice(4,6)+":"+d.slice(6):d;
+  });
+  el.addEventListener("blur",function(){
+    var n=normTimeRange(el.value);
+    if(n)el.value=n;
+  });
 }
 function manualHours(r){
   if(!r)return 0;
@@ -398,6 +455,12 @@ function renderSettings(){
   document.getElementById("timeN").value=state.setup.times.N||"";
 }
 
+bindTimeInput(document.getElementById("edStart"));
+bindTimeInput(document.getElementById("edEnd"));
+bindTimeRangeInput(document.getElementById("timeD"));
+bindTimeRangeInput(document.getElementById("timeM"));
+bindTimeRangeInput(document.getElementById("timeN"));
+
 function renderHome(){
   renderToday();renderCal();renderSummary();renderSettings();
   show("homeScreen");
@@ -492,12 +555,12 @@ document.getElementById("edClear").addEventListener("click",function(){
 document.getElementById("edReason").addEventListener("input",renderChips);
 document.getElementById("edOk").addEventListener("click",function(){
   var date=parseDate(editing);
-  var start=document.getElementById("edStart").value.trim();
-  var end=document.getElementById("edEnd").value.trim();
+  var start=normTime(document.getElementById("edStart").value);
+  var end=normTime(document.getElementById("edEnd").value);
   var hours=parseFloat(document.getElementById("edHours").value);
   if(isNaN(hours)||hours<0)hours=0;
-  if((start&&parseMin(start)<0)||(end&&parseMin(end)<0)){
-    toast("加班時間格式請用 HH:mm，例如 12:00");return;
+  if(start===null||end===null){
+    toast("加班時間請打 4 位數字，例如 0000＝00:00、1230＝12:30");return;
   }
   var reason=document.getElementById("edReason").value.trim();
   var note=document.getElementById("edNote").value.trim();
@@ -565,12 +628,16 @@ document.getElementById("copyBtn").addEventListener("click",function(){
   }else fallback();
 });
 document.getElementById("setSave").addEventListener("click",function(){
+  var tD=normTimeRange(document.getElementById("timeD").value);
+  var tM=normTimeRange(document.getElementById("timeM").value);
+  var tN=normTimeRange(document.getElementById("timeN").value);
+  if(tD===null||tM===null||tN===null){
+    toast("班別時間請打 8 位數字，例如 08001600＝08:00–16:00");return;
+  }
   var anchor=document.getElementById("setAnchor").value;
   if(anchor)state.setup.anchorDate=anchor;
   state.setup.rotation=document.getElementById("setRot").value;
-  state.setup.times={D:document.getElementById("timeD").value.trim(),
-                     M:document.getElementById("timeM").value.trim(),
-                     N:document.getElementById("timeN").value.trim()};
+  state.setup.times={D:tD,M:tM,N:tN};
   save();renderHome();toast("設定已儲存");
 });
 
