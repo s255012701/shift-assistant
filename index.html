@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="班表助手">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>班表助手</title>
+<style>
+*{box-sizing:border-box;font-family:"Noto Sans TC",system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#eef1f6;color:#111827}
+body{padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));max-width:560px;margin:0 auto}
+.card{background:#fff;border-radius:24px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(15,23,42,.06)}
+.today{border-radius:24px;padding:16px;margin-bottom:12px;background:#f9a8d4}
+.today .date{font-size:14px;font-weight:600}
+.big{font-size:44px;font-weight:900;line-height:1.15}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.badge{background:rgba(255,255,255,.75);border-radius:14px;padding:8px 10px;text-align:center;font-size:13px;min-width:92px}
+.badge b{font-size:20px}
+.ot{background:rgba(255,255,255,.65);border-radius:12px;padding:8px 10px;margin-top:10px;font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:12px;background:#fff;font-size:15px;font-weight:700;color:#111827;cursor:pointer}
+.btn.blue{background:#1d4ed8;color:#fff}.btn.gray{background:#e5e7eb}
+.btn:active{opacity:.75}
+.mhead{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px;margin-bottom:8px}
+.mhead .nav{font-size:22px;padding:2px 10px;cursor:pointer;color:#111827;background:none;border:0}
+.mhead .back{font-size:13px;color:#1d4ed8;font-weight:600;cursor:pointer;background:none;border:0}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow{text-align:center;font-size:12px;color:#64748b;padding:2px}
+.cell{position:relative;border-radius:10px;min-height:56px;padding:4px 5px 12px;font-size:11px;cursor:pointer}
+.cell b{display:block;text-align:center;font-size:16px;font-weight:900;margin-top:3px}
+.cell:active{opacity:.7}
+.D{background:#fde047}.M{background:#f9a8d4}.N{background:#d1d5db}
+.rest{background:#fff;color:#7c3aed;border:1px solid #e5e7eb}
+.ex{background:#fff;color:#dc2626;border:1px solid #e5e7eb}
+.nat{background:#fed7aa}
+.leave{background:#fff;color:#dc2626;border:1.5px dashed #dc2626}
+.restwork{border:1.5px dashed #374151}
+.holiwork{border:2px solid #374151}
+.todaycell{outline:2.5px solid #1d4ed8;outline-offset:-1px}
+.dots{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);display:flex;gap:3px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.r{background:#dc2626}.b{background:#2563eb}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin-top:10px;color:#475569;align-items:center}
+h3{margin:4px 0 10px;font-size:17px}
+.small{font-size:13px;color:#64748b}
+.shifts{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.shifts div{text-align:center;padding:11px 2px;border-radius:12px;font-weight:800;border:1px solid #e5e7eb;background:#fff;cursor:pointer}
+.shifts .sel{outline:2.5px solid #1d4ed8;outline-offset:-1px}
+label{font-size:13px;color:#475569;display:block;margin:10px 0 4px}
+input,textarea,select{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:15px;background:#fff;color:#111827}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.chips span{border:1px solid #cbd5e1;border-radius:999px;padding:6px 12px;font-size:13px;background:#fff;cursor:pointer;user-select:none;-webkit-user-select:none}
+.chips .on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.foot{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom))}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.sum div{background:#f8fafc;border-radius:12px;padding:10px;text-align:center;font-size:13px;color:#475569}
+.sum b{display:block;font-size:20px;color:#111827}
+.list div{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid #eef2f7;font-size:14px;cursor:pointer}
+details.card summary{font-weight:800;font-size:17px;cursor:pointer;list-style:none}
+details.card summary::-webkit-details-marker{display:none}
+.panel{background:#f8fafc;border-radius:14px;padding:12px;margin-top:12px}
+.hidden{display:none!important}
+.ver{text-align:center;font-size:12px;color:#94a3b8;margin-top:4px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:rgba(17,24,39,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- 首次設定 -->
+<section id="setupScreen" class="hidden">
+  <div class="card">
+    <h3>第一次使用，先設定你的班表</h3>
+    <label>基準日期（哪一天）</label>
+    <input type="date" id="suDate">
+    <label>那天是什麼班</label>
+    <div class="shifts" id="suShift" style="grid-template-columns:repeat(4,1fr)">
+      <div class="D" data-v="D">D</div><div class="M" data-v="M">M</div>
+      <div class="N" data-v="N">N</div><div class="rest" data-v="休">休</div>
+    </div>
+    <label>那天是這一輪第幾天</label>
+    <select id="suDay">
+      <option value="1">第 1 天</option><option value="2">第 2 天</option>
+      <option value="3">第 3 天</option><option value="4">第 4 天</option>
+      <option value="5">第 5 天</option><option value="6">第 6 天</option>
+    </select>
+    <label>輪換順序</label>
+    <select id="suRot"></select>
+    <p class="small">之後自動排 6 天班＋休／例 2 天。資料只存在自己手機，不用登入、不用網路。</p>
+    <button class="btn blue" id="suGo">開始使用</button>
+  </div>
+</section>
+
+<!-- 首頁 -->
+<main id="homeScreen" class="hidden">
+  <div class="today" id="todayCard"></div>
+  <div class="card">
+    <div class="mhead">
+      <button class="nav" id="prevM">‹</button>
+      <div><span id="mTitle"></span></div>
+      <button class="nav" id="nextM">›</button>
+      <button class="back" id="backToday">回到今天</button>
+    </div>
+    <div class="grid" id="cal"></div>
+    <div class="legend">
+      <span>■ D 黃</span><span>■ M 粉紅</span><span>■ N 灰</span>
+      <span>休 紫字</span><span>例 紅字</span><span>國 淺橘</span>
+      <span><span class="dot r"></span> 加班</span>
+      <span><span class="dot b"></span> 備註</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>當月彙總</h3>
+    <div class="sum" id="sumGrid"></div>
+    <p id="sumOt" style="margin:12px 0 4px"></p>
+    <div class="list" id="otList"></div>
+    <button class="btn blue" id="copyBtn" style="margin-top:10px">複製本月加班清單</button>
+  </div>
+
+  <details class="card" id="settingsCard">
+    <summary>班表設定 ▾</summary>
+    <label>基準日期</label>
+    <input type="date" id="setAnchor">
+    <label>輪換順序</label>
+    <select id="setRot"></select>
+    <div class="cols">
+      <div><label>D 班時間</label><input id="timeD" placeholder="08:00–16:00"></div>
+      <div><label>M 班時間</label><input id="timeM" placeholder="16:00–00:00"></div>
+      <div><label>N 班時間</label><input id="timeN" placeholder="00:00–08:00"></div>
+    </div>
+    <button class="btn blue" id="setSave" style="margin-top:12px">儲存設定</button>
+    <p class="small">改基準日期或輪換順序會重新推算自動排班；手動改過的班別與加班紀錄不受影響。</p>
+  </details>
+  <p class="ver">班表助手 PWA v1.0.0</p>
+</main>
+
+<!-- 編輯頁 -->
+<section id="editScreen" class="hidden">
+  <div class="card">
+    <h3><span id="edBack" style="cursor:pointer">‹ 返回</span>　<span id="edTitle"></span></h3>
+    <div class="shifts" id="edShifts"></div>
+    <button class="btn gray" id="edRestore">↩ 恢復自動排班</button>
+    <div class="cols">
+      <div><label>加班開始</label><input id="edStart" placeholder="12:00" inputmode="numeric"></div>
+      <div><label>加班結束</label><input id="edEnd" placeholder="16:00" inputmode="numeric"></div>
+      <div><label>或直接填時數</label><input id="edHours" placeholder="4" inputmode="decimal"></div>
+    </div>
+    <label>加班原因</label>
+    <input id="edReason" placeholder="自行輸入或點下方快捷">
+    <div class="chips" id="edChips"></div>
+    <p class="small">點按快捷＝選擇，長按＝刪除；自行輸入新原因保存後自動加入快捷。</p>
+    <label>其他備註</label>
+    <textarea id="edNote" rows="2"></textarea>
+    <button class="btn gray" id="edClear" style="margin-top:10px">清除這天</button>
+
+    <div class="panel">
+      <b>從這天起重新排</b>
+      <p class="small" style="margin:6px 0">以這天為基準重新推算之後的自動排班，並清除這天起手動改過的班別（加班與備註保留）。</p>
+      <div class="cols" style="grid-template-columns:1fr 1fr">
+        <div><label>這天是哪一班</label>
+          <select id="reShift"><option>D</option><option>M</option><option>N</option></select></div>
+        <div><label>這一輪第幾天</label>
+          <select id="reDay">
+            <option value="1">第 1 天</option><option value="2">第 2 天</option>
+            <option value="3">第 3 天</option><option value="4">第 4 天</option>
+            <option value="5">第 5 天</option><option value="6">第 6 天</option>
+            <option value="7">休</option><option value="8">例</option>
+          </select></div>
+      </div>
+      <button class="btn gray" id="reGo" style="margin-top:10px">套用重新排</button>
+    </div>
+
+    <div class="foot">
+      <button class="btn gray" id="edCancel">取消</button>
+      <button class="btn blue" id="edOk">確定</button>
+    </div>
+    <p class="small">取消不保存；確定保存後回到月曆原月份。</p>
+  </div>
+</section>
+
+<script>
+"use strict";
+var WEEK=["日","一","二","三","四","五","六"];
+var ROTATIONS=["DMN","MND","NDM","DNM","NMD","MDN"];
+var LABELS=["D","M","N","休","D休","M休","N休","例","D國","M國","N國","國","請假"];
+var DEFAULT_SHORTCUTS=["設備異常","人力不足","交接延遲","臨時任務","產線加開","支援他課"];
+
+function defaultState(){
+  return {setup:{done:false,anchorDate:fmt(new Date()),anchorPos:0,rotation:"DMN",
+    times:{D:"08:00–16:00",M:"16:00–00:00",N:"00:00–08:00"}},
+    days:{},shortcuts:DEFAULT_SHORTCUTS.slice()};
+}
+var state=defaultState();
+var STORAGE_KEY="shiftAssistantPwaV1";
+try{
+  var ls=localStorage.getItem(STORAGE_KEY);
+  if(ls){ var parsed=JSON.parse(ls); if(parsed && parsed.setup) state=parsed; }
+}catch(e){}
+if(!state.days)state.days={};
+if(!state.shortcuts)state.shortcuts=DEFAULT_SHORTCUTS.slice();
+if(!state.setup.times)state.setup.times={D:"",M:"",N:""};
+
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){}
+}
+var toastTimer=null;
+function toast(msg){
+  var el=document.getElementById("toast");
+  el.textContent=msg; el.classList.add("show");
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){el.classList.remove("show");},2200);
+}
+function pad(n){return (n<10?"0":"")+n;}
+function fmt(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function parseDate(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function addDays(d,n){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;}
+function dayDiff(a,b){return Math.round((parseDate(fmt(a))-parseDate(fmt(b)))/86400000);}
+
+function posOf(date){
+  var diff=dayDiff(date,parseDate(state.setup.anchorDate));
+  return ((state.setup.anchorPos+diff)%24+24)%24;
+}
+function autoLabel(date){
+  var pos=posOf(date),block=Math.floor(pos/8),off=pos%8;
+  if(off===6)return "休"; if(off===7)return "例";
+  return state.setup.rotation.charAt(block);
+}
+function rec(dateStr){return state.days[dateStr]||null;}
+function labelOf(date){
+  var r=rec(fmt(date));
+  return (r&&r.shift)?r.shift:autoLabel(date);
+}
+function isRestWork(l){return l&&l.length===2&&l.charAt(1)==="休";}
+function isHoliWork(l){return l&&l.length===2&&l.charAt(1)==="國";}
+function isWork(l){return l==="D"||l==="M"||l==="N"||isRestWork(l)||isHoliWork(l);}
+function parseMin(t){
+  if(!t)return -1; var m=/^(\d{1,2}):(\d{2})$/.exec(t.trim()); if(!m)return -1;
+  var h=+m[1],mi=+m[2]; if(h>23||mi>59)return -1; return h*60+mi;
+}
+function manualHours(r){
+  if(!r)return 0;
+  if(r.otHours>0)return +r.otHours;
+  var s=parseMin(r.otStart),e=parseMin(r.otEnd);
+  if(s<0||e<0)return 0;
+  var diff=e-s; if(diff<=0)diff+=1440;
+  return diff/60;
+}
+function hasManualOt(r){return !!r&&(manualHours(r)>0||!!(r.reason&&r.reason.trim()));}
+function fmtHours(h){
+  var v=Math.round(h*100)/100;
+  return (v%1===0?String(v):String(v))+" 小時";
+}
+function clsOf(l){
+  if(l==="D"||l==="D休"||l==="D國")return "D"+(isRestWork(l)?" restwork":isHoliWork(l)?" holiwork":"");
+  if(l==="M"||l==="M休"||l==="M國")return "M"+(isRestWork(l)?" restwork":isHoliWork(l)?" holiwork":"");
+  if(l==="N"||l==="N休"||l==="N國")return "N"+(isRestWork(l)?" restwork":isHoliWork(l)?" holiwork":"");
+  if(l==="休")return "rest"; if(l==="例")return "ex";
+  if(l==="國")return "nat"; if(l==="請假")return "leave";
+  return "";
+}
+function disp(l){return l==="請假"?"假":l;}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+var shown=new Date(); shown=new Date(shown.getFullYear(),shown.getMonth(),1);
+var editing=null, editShift=null;
+
+function show(id){
+  ["setupScreen","homeScreen","editScreen"].forEach(function(x){
+    document.getElementById(x).classList.toggle("hidden",x!==id);
+  });
+  window.scrollTo(0,0);
+}
+
+function otText(date){
+  var r=rec(fmt(date)),l=labelOf(date),parts=[];
+  if(isRestWork(l))parts.push("休息日出勤 8 小時");
+  if(hasManualOt(r)){
+    var h=manualHours(r),t="";
+    if(r.otStart&&r.otEnd)t=r.otStart+"–"+r.otEnd+" · ";
+    else if(r.otStart)t=r.otStart+" 起 · ";
+    if(h>0)t+=fmtHours(h);
+    if(r.reason&&r.reason.trim())t+=(t?" · ":"")+r.reason.trim();
+    if(t)parts.push("加班 "+t);
+  }
+  return parts.join("＋");
+}
+
+function renderToday(){
+  var today=new Date(),l=labelOf(today),pos=posOf(today),off=pos%8;
+  var tomorrow=addDays(today,1),tl=labelOf(tomorrow);
+  var nextOff=null;
+  for(var i=1;i<=60;i++){
+    var d=addDays(today,i),dl=labelOf(d);
+    if(dl==="休"||dl==="例"||dl==="國"){nextOff={d:d,l:dl};break;}
+  }
+  var card=document.getElementById("todayCard");
+  card.className="today "+clsOf(l);
+  var big=(l==="D"||l==="M"||l==="N")?l+"班":disp(l);
+  var sub=isWork(l)&&off<6?("這一輪第 "+(off+1)+" / 6 天")
+        :isRestWork(l)||isHoliWork(l)?"休息日／國定假日出勤"
+        :(l==="休"?"休息日":l==="例"?"例假日":l==="國"?"國定假日":"請假");
+  var ot=otText(today);
+  card.innerHTML=
+    '<div class="row"><div>'+
+      '<div class="date">今天 '+(today.getMonth()+1)+'/'+today.getDate()+'（週'+WEEK[today.getDay()]+'）</div>'+
+      '<div class="big">'+esc(big)+'</div><div>'+esc(sub)+'</div>'+
+    '</div><div class="badge">明天<br><b>'+esc(disp(tl))+'</b>'+
+      (nextOff?'<br>下一天放假<br>'+(nextOff.d.getMonth()+1)+'/'+nextOff.d.getDate()+' '+esc(nextOff.l):'')+
+    '</div></div>'+
+    (ot?'<div class="ot"><span class="dot r"></span> '+esc(ot)+'</div>':'');
+}
+
+function renderCal(){
+  var y=shown.getFullYear(),m=shown.getMonth();
+  document.getElementById("mTitle").textContent=y+" 年 "+(m+1)+" 月";
+  var first=new Date(y,m,1),lead=first.getDay();
+  var days=new Date(y,m+1,0).getDate(),todayStr=fmt(new Date());
+  var h=WEEK.map(function(d){return '<div class="dow">'+d+'</div>';}).join("");
+  for(var i=0;i<lead;i++)h+="<div></div>";
+  for(var d=1;d<=days;d++){
+    var date=new Date(y,m,d),ds=fmt(date),l=labelOf(date),r=rec(ds);
+    var dots="";
+    if(hasManualOt(r))dots+='<span class="dot r"></span>';
+    if(r&&r.note&&r.note.trim())dots+='<span class="dot b"></span>';
+    h+='<div class="cell '+clsOf(l)+(ds===todayStr?" todaycell":"")+'" data-date="'+ds+'">'+d+
+       (dots?'<span class="dots">'+dots+'</span>':'')+
+       '<b>'+esc(disp(l))+'</b></div>';
+  }
+  var cal=document.getElementById("cal");
+  cal.innerHTML=h;
+  Array.prototype.forEach.call(cal.querySelectorAll(".cell"),function(c){
+    c.addEventListener("click",function(){openEdit(c.getAttribute("data-date"));});
+  });
+}
+
+function monthData(){
+  var y=shown.getFullYear(),m=shown.getMonth();
+  var days=new Date(y,m+1,0).getDate();
+  var counts={work:0,rest:0,ex:0,nat:0,restWork:0,holiWork:0};
+  var otDays=[],total=0,autoTotal=0,manualTotal=0;
+  for(var d=1;d<=days;d++){
+    var date=new Date(y,m,d),l=labelOf(date),r=rec(fmt(date));
+    if(isWork(l))counts.work++;
+    if(l==="休")counts.rest++; if(l==="例")counts.ex++; if(l==="國")counts.nat++;
+    if(isRestWork(l))counts.restWork++; if(isHoliWork(l))counts.holiWork++;
+    var auto=isRestWork(l)?8:0,man=manualHours(r);
+    if(auto>0||hasManualOt(r)){
+      otDays.push({date:date,label:l,auto:auto,manual:man,rec:r});
+      total+=auto+man; autoTotal+=auto; manualTotal+=man;
+    }
+  }
+  return {counts:counts,otDays:otDays,total:total,autoTotal:autoTotal,manualTotal:manualTotal};
+}
+
+function renderSummary(){
+  var md=monthData(),c=md.counts;
+  var items=[["上班",c.work],["休",c.rest],["例",c.ex],["國",c.nat],
+             ["休類出勤",c.restWork],["國類出勤",c.holiWork]];
+  document.getElementById("sumGrid").innerHTML=items.map(function(it){
+    return "<div>"+it[0]+"<b>"+it[1]+"</b></div>";}).join("");
+  document.getElementById("sumOt").innerHTML=
+    "<b>加班總時數 "+fmtHours(md.total)+"</b>（"+md.otDays.length+" 天"+
+    (md.autoTotal>0?"；休類自動 "+fmtHours(md.autoTotal):"")+
+    (md.manualTotal>0?"＋手動 "+fmtHours(md.manualTotal):"")+"）";
+  var list=document.getElementById("otList");
+  if(!md.otDays.length){
+    list.innerHTML='<div><span class="small">本月尚無加班紀錄</span></div>';
+  }else{
+    list.innerHTML=md.otDays.map(function(o){
+      var parts=[];
+      if(o.auto>0)parts.push("休息日出勤 8 小時");
+      if(o.manual>0)parts.push(fmtHours(o.manual));
+      if(o.rec&&o.rec.reason&&o.rec.reason.trim())parts.push(o.rec.reason.trim());
+      return '<div data-date="'+fmt(o.date)+'"><span>'+
+        (o.date.getMonth()+1)+'/'+o.date.getDate()+' '+esc(disp(o.label))+
+        '</span><span>'+esc(parts.join(" · "))+'</span></div>';
+    }).join("");
+    Array.prototype.forEach.call(list.querySelectorAll("div[data-date]"),function(el){
+      el.addEventListener("click",function(){openEdit(el.getAttribute("data-date"));});
+    });
+  }
+}
+
+function renderSettings(){
+  document.getElementById("setAnchor").value=state.setup.anchorDate;
+  document.getElementById("setRot").value=state.setup.rotation;
+  document.getElementById("timeD").value=state.setup.times.D||"";
+  document.getElementById("timeM").value=state.setup.times.M||"";
+  document.getElementById("timeN").value=state.setup.times.N||"";
+}
+
+function renderHome(){
+  renderToday();renderCal();renderSummary();renderSettings();
+  show("homeScreen");
+}
+
+/* ---------- 編輯頁 ---------- */
+function renderChips(){
+  var box=document.getElementById("edChips");
+  var cur=document.getElementById("edReason").value.trim();
+  box.innerHTML=state.shortcuts.map(function(s){
+    return '<span data-v="'+esc(s)+'"'+(s===cur?' class="on"':'')+'>'+esc(s)+'</span>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll("span"),function(chip){
+    var timer=null,longPressed=false;
+    chip.addEventListener("pointerdown",function(){
+      longPressed=false;
+      timer=setTimeout(function(){
+        longPressed=true;
+        var v=chip.getAttribute("data-v");
+        if(confirm("刪除加班原因快捷「"+v+"」？\n已保存的加班紀錄不受影響。")){
+          state.shortcuts=state.shortcuts.filter(function(s){return s!==v;});
+          save();renderChips();
+        }
+      },550);
+    });
+    ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+      chip.addEventListener(ev,function(){if(timer)clearTimeout(timer);});
+    });
+    chip.addEventListener("contextmenu",function(e){e.preventDefault();});
+    chip.addEventListener("click",function(){
+      if(longPressed){longPressed=false;return;}
+      var v=chip.getAttribute("data-v");
+      var input=document.getElementById("edReason");
+      input.value=(input.value.trim()===v)?"":v;
+      renderChips();
+    });
+  });
+}
+
+function renderEditShifts(){
+  var box=document.getElementById("edShifts");
+  box.innerHTML=LABELS.map(function(l){
+    return '<div class="'+clsOf(l)+(l===editShift?" sel":"")+'" data-v="'+l+'">'+disp(l)+'</div>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll("div"),function(el){
+    el.addEventListener("click",function(){
+      editShift=el.getAttribute("data-v");renderEditShifts();
+    });
+  });
+}
+
+function openEdit(dateStr){
+  editing=dateStr;
+  var date=parseDate(dateStr),r=rec(dateStr)||{};
+  editShift=labelOf(date);
+  document.getElementById("edTitle").textContent=
+    (date.getMonth()+1)+"/"+date.getDate()+"（週"+WEEK[date.getDay()]+'）';
+  document.getElementById("edStart").value=r.otStart||"";
+  document.getElementById("edEnd").value=r.otEnd||"";
+  document.getElementById("edHours").value=r.otHours>0?r.otHours:"";
+  document.getElementById("edReason").value=r.reason||"";
+  document.getElementById("edNote").value=r.note||"";
+  var base=editShift.charAt(0);
+  document.getElementById("reShift").value=(base==="D"||base==="M"||base==="N")?base:"D";
+  var off=posOf(date)%8;
+  document.getElementById("reDay").value=String(off+1);
+  renderEditShifts();renderChips();
+  show("editScreen");
+  if(!editPushed){try{history.pushState({edit:dateStr},"");editPushed=true;}catch(e){}}
+}
+
+var editPushed=false;
+function closeEdit(fromPop){
+  editing=null;
+  if(editPushed&&!fromPop){editPushed=false;history.back();}
+  renderHome();
+}
+window.addEventListener("popstate",function(){
+  if(editing){editPushed=false;closeEdit(true);}
+});
+
+document.getElementById("edBack").addEventListener("click",closeEdit);
+document.getElementById("edCancel").addEventListener("click",closeEdit);
+document.getElementById("edRestore").addEventListener("click",function(){
+  editShift=autoLabel(parseDate(editing));renderEditShifts();
+});
+document.getElementById("edClear").addEventListener("click",function(){
+  if(confirm("清除這天的改班、加班與備註？")){
+    delete state.days[editing];save();closeEdit();
+  }
+});
+document.getElementById("edReason").addEventListener("input",renderChips);
+document.getElementById("edOk").addEventListener("click",function(){
+  var date=parseDate(editing);
+  var start=document.getElementById("edStart").value.trim();
+  var end=document.getElementById("edEnd").value.trim();
+  var hours=parseFloat(document.getElementById("edHours").value);
+  if(isNaN(hours)||hours<0)hours=0;
+  if((start&&parseMin(start)<0)||(end&&parseMin(end)<0)){
+    toast("加班時間格式請用 HH:mm，例如 12:00");return;
+  }
+  var reason=document.getElementById("edReason").value.trim();
+  var note=document.getElementById("edNote").value.trim();
+  var r={shift:(editShift!==autoLabel(date)?editShift:null),
+         otStart:start,otEnd:end,otHours:hours,reason:reason,note:note};
+  if(!r.shift&&!start&&!end&&hours<=0&&!reason&&!note)delete state.days[editing];
+  else state.days[editing]=r;
+  if(reason&&state.shortcuts.indexOf(reason)<0)state.shortcuts.push(reason);
+  save();closeEdit();
+});
+document.getElementById("reGo").addEventListener("click",function(){
+  var shift=document.getElementById("reShift").value;
+  var day=+document.getElementById("reDay").value;
+  if(!confirm("從 "+editing+" 起重新排？\n這天起手動改過的班別會清除，加班與備註保留。"))return;
+  var block=state.setup.rotation.indexOf(shift); if(block<0)block=0;
+  state.setup.anchorDate=editing;
+  state.setup.anchorPos=block*8+(day-1);
+  Object.keys(state.days).forEach(function(ds){
+    if(ds>=editing&&state.days[ds].shift){
+      state.days[ds].shift=null;
+      var r=state.days[ds];
+      if(!r.otStart&&!r.otEnd&&!(r.otHours>0)&&!r.reason&&!r.note)delete state.days[ds];
+    }
+  });
+  save();
+  editShift=labelOf(parseDate(editing));
+  renderEditShifts();
+  toast("已從這天起重新排");
+});
+
+/* ---------- 首頁操作 ---------- */
+document.getElementById("prevM").addEventListener("click",function(){
+  shown=new Date(shown.getFullYear(),shown.getMonth()-1,1);renderCal();renderSummary();});
+document.getElementById("nextM").addEventListener("click",function(){
+  shown=new Date(shown.getFullYear(),shown.getMonth()+1,1);renderCal();renderSummary();});
+document.getElementById("backToday").addEventListener("click",function(){
+  var t=new Date();shown=new Date(t.getFullYear(),t.getMonth(),1);renderCal();renderSummary();});
+document.getElementById("copyBtn").addEventListener("click",function(){
+  var md=monthData();
+  var lines=[shown.getFullYear()+" 年 "+(shown.getMonth()+1)+" 月加班清單"];
+  md.otDays.forEach(function(o){
+    var parts=[];
+    if(o.auto>0)parts.push("休息日出勤 8 小時");
+    if(o.manual>0)parts.push(fmtHours(o.manual));
+    if(o.rec&&o.rec.otStart)parts.push(o.rec.otStart+(o.rec.otEnd?"–"+o.rec.otEnd:" 起"));
+    if(o.rec&&o.rec.reason)parts.push(o.rec.reason);
+    lines.push((o.date.getMonth()+1)+"/"+o.date.getDate()+" "+disp(o.label)+"："+parts.join(" · "));
+  });
+  lines.push("合計 "+fmtHours(md.total)+"（"+md.otDays.length+" 天）");
+  var text=lines.join("\n");
+  function done(){toast("已複製本月加班清單");}
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    ta.setSelectionRange(0,text.length);
+    var ok=false;
+    try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+    if(ok)done(); else toast("複製失敗，請長按清單手動複製");
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,fallback);
+  }else fallback();
+});
+document.getElementById("setSave").addEventListener("click",function(){
+  var anchor=document.getElementById("setAnchor").value;
+  if(anchor)state.setup.anchorDate=anchor;
+  state.setup.rotation=document.getElementById("setRot").value;
+  state.setup.times={D:document.getElementById("timeD").value.trim(),
+                     M:document.getElementById("timeM").value.trim(),
+                     N:document.getElementById("timeN").value.trim()};
+  save();renderHome();toast("設定已儲存");
+});
+
+/* ---------- 首次設定 ---------- */
+function fillRotations(sel){
+  sel.innerHTML=ROTATIONS.map(function(r){
+    return '<option value="'+r+'">'+r.split("").join(" → ")+'</option>';}).join("");
+}
+fillRotations(document.getElementById("suRot"));
+fillRotations(document.getElementById("setRot"));
+var suShiftVal="D";
+Array.prototype.forEach.call(document.querySelectorAll("#suShift div"),function(el){
+  el.addEventListener("click",function(){
+    suShiftVal=el.getAttribute("data-v");
+    Array.prototype.forEach.call(document.querySelectorAll("#suShift div"),function(x){
+      x.classList.toggle("sel",x===el);});
+    document.getElementById("suDay").disabled=(suShiftVal==="休");
+  });
+});
+document.querySelector('#suShift div[data-v="D"]').classList.add("sel");
+document.getElementById("suDate").value=fmt(new Date());
+document.getElementById("suGo").addEventListener("click",function(){
+  var date=document.getElementById("suDate").value||fmt(new Date());
+  var rot=document.getElementById("suRot").value;
+  var pos;
+  if(suShiftVal==="休"){pos=6;}
+  else{
+    var block=rot.indexOf(suShiftVal); if(block<0)block=0;
+    pos=block*8+(+document.getElementById("suDay").value-1);
+  }
+  state.setup={done:true,anchorDate:date,anchorPos:pos,rotation:rot,
+    times:{D:"08:00–16:00",M:"16:00–00:00",N:"00:00–08:00"}};
+  save();renderHome();
+});
+
+
+if(state.setup.done)renderHome();else show("setupScreen");
+</script>
+<div id="toast" role="status"></div>
+<script>
+if("serviceWorker" in navigator){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
